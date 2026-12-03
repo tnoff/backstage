@@ -4,6 +4,12 @@ All notable changes to this project are documented here.
 
 Entries are assembled from `changelog.d/` fragments by CI — do not edit this
 file directly.
+## [0.0.16] - 2026-12-03
+
+### Changed
+
+- fix(deps): update npm dependencies
+
 ## [0.0.15] - 2026-11-18
 
 ### Changed
