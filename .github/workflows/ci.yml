@@ -242,7 +242,7 @@ jobs:
     permissions:
       contents: read
       security-events: write
-    uses: tnoff/github-workflows/.github/workflows/codeql.yml@67076731d174e8b15fa2ba891e5958e286f21364  # codeql-v1.0.5
+    uses: tnoff/github-workflows/.github/workflows/codeql.yml@248e4662d50c1fa571e5078b41aef7cd65bc22ab  # codeql-v1.0.7
     with:
       languages: '["javascript-typescript"]'
 
