@@ -68,14 +68,19 @@ preapproved.
 
 ## CI and release
 
-GitHub Actions, using reusable workflows from `tnoff/github-workflows`:
+GitHub Actions: `ci.yml` on pull requests, `cd.yml` on pushes to `main`, `scheduled.yml` weekly, plus the fleet
+failure notifier. Shared logic comes from `tnoff/github-workflows`.
 
-- `ci.yml` (pull requests): secret scan, image-input change detection, image
-  build and scan. Changes touching only `catalog-info.yaml` or `renovate.json`
-  skip the build.
-- `release.yml` (push to `main`): assemble the changelog from `changelog.d/`
-  fragments, tag, push the image, then dispatch `image-bump` to
-  docker-apps' `bump-image-pin.yml`, which opens the pin-bump PR.
+- `ci.yml`: one `Detect what changed` job decides which of the others a PR needs. The secret scan always runs; the
+  workflow contracts check runs when `.github/` changes; CodeQL when source or manifests change; the image build and
+  scan when something the Dockerfile builds from changes; and on Renovate branches a `yarn.lock` refresh when a
+  manifest or the lockfile moved. `CI result` is the one required check.
+- `cd.yml`: the repo is mirrored to GitLab on every push. A merge that bumps `VERSION` folds the `changelog.d/`
+  fragments, tags and releases in the one run, and, when an image input also changed, pushes the image and
+  dispatches `image-bump` to docker-apps' `bump-image-pin.yml`, which opens the pin-bump PR. The TechDocs site is
+  published when `docs/`, `mkdocs.yml`, `catalog-info.yaml` or this README changed.
+- `scheduled.yml`: weekly Renovate and branch cleanup; a manual run does Renovate only unless you opt in to branch
+  cleanup.
 
 ## Deployment
 
