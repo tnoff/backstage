@@ -1,0 +1,8 @@
+site_name: 'backstage'
+site_description: 'The developer portal for the OKE cluster: a service catalog plus TechDocs, built from a scaffolded Backstage app'
+
+nav:
+  - Home: README.md
+
+plugins:
+  - techdocs-core
