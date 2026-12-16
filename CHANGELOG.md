@@ -4,6 +4,12 @@ All notable changes to this project are documented here.
 
 Entries are assembled from `changelog.d/` fragments by CI — do not edit this
 file directly.
+## [0.0.20] - 2026-12-16
+
+### Changed
+
+- fix(deps): update backstage monorepo
+
 ## [0.0.19] - 2026-12-16
 
 ### Changed
