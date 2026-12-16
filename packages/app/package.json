@@ -14,7 +14,7 @@
     "lint": "backstage-cli package lint"
   },
   "dependencies": {
-    "@backstage/cli": "^0.36.5",
+    "@backstage/cli": "^0.37.0",
     "@backstage/core-components": "^0.18.13",
     "@backstage/core-plugin-api": "^1.12.9",
     "@backstage/frontend-defaults": "^0.5.5",
@@ -26,7 +26,7 @@
     "@backstage/plugin-app-visualizer": "^0.2.7",
     "@backstage/plugin-auth": "^0.1.11",
     "@backstage/plugin-catalog": "^2.0.8",
-    "@backstage/plugin-catalog-graph": "^0.6.7",
+    "@backstage/plugin-catalog-graph": "^0.7.0",
     "@backstage/plugin-catalog-import": "^0.13.16",
     "@backstage/plugin-home": "^0.9.9",
     "@backstage/plugin-home-react": "^0.1.41",
@@ -35,7 +35,7 @@
     "@backstage/plugin-org": "^0.8.0",
     "@backstage/plugin-scaffolder": "^1.38.2",
     "@backstage/plugin-search": "^1.7.7",
-    "@backstage/plugin-signals": "^0.0.37",
+    "@backstage/plugin-signals": "^0.0.38",
     "@backstage/plugin-techdocs": "^1.18.0",
     "@backstage/plugin-techdocs-module-addons-contrib": "^1.1.39",
     "@backstage/plugin-user-settings": "^0.9.6",
