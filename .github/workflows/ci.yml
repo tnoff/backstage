@@ -74,7 +74,7 @@ jobs:
     name: Scan for secrets
     needs: metadata
     if: needs.metadata.outputs.only != 'true'
-    uses: tnoff/github-workflows/.github/workflows/trufflehog.yml@b56606873ed2a7885779f3106a6beaeda4a30e28  # trufflehog-v1.0.3
+    uses: tnoff/github-workflows/.github/workflows/trufflehog.yml@dd119a7430da418835d5d6891130b5fc4951976b  # trufflehog-v1.0.4
 
   # Reimplements .image-build-rules' `changes:` block from the deleted
   # .gitlab-ci.yml. Backstage compiles the whole monorepo inside the image, so
@@ -242,7 +242,7 @@ jobs:
     permissions:
       contents: read
       security-events: write
-    uses: tnoff/github-workflows/.github/workflows/codeql.yml@248e4662d50c1fa571e5078b41aef7cd65bc22ab  # codeql-v1.0.7
+    uses: tnoff/github-workflows/.github/workflows/codeql.yml@f485a61646bbe618ab45c9548b1b041ab36fe58e  # codeql-v1.0.8
     with:
       languages: '["javascript-typescript"]'
 
