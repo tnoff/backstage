@@ -99,7 +99,7 @@ jobs:
           fetch-depth: 0
 
       - name: Scan for secrets
-        uses: tnoff/github-workflows/actions/trufflehog@be837b32597f9024bac434524b8e1c2dd7264fb8  # action-trufflehog-v1.0.0
+        uses: tnoff/github-workflows/actions/trufflehog@48385f58043f047583c3fd5b55835b61b9b2c2d9  # action-trufflehog-v1.0.1
 
       - name: Check workflow contracts
         if: needs.changes.outputs.workflows == 'true'
@@ -123,7 +123,7 @@ jobs:
       always() &&
       needs.changes.outputs.image == 'true' &&
       needs.lockfile.result != 'failure' && needs.lockfile.result != 'cancelled'
-    uses: tnoff/github-workflows/.github/workflows/docker-build-check.yml@adea087c43d56fd13d5b1abf2d5f2ba3e695784d  # docker-build-check-v1.0.0
+    uses: tnoff/github-workflows/.github/workflows/docker-build-check.yml@6dd2d4e22da110e8823a91bd8530fcdc31475526  # docker-build-check-v1.1.0
 
   bump-version:
     name: Bump version
@@ -132,7 +132,7 @@ jobs:
     if: startsWith(github.head_ref, 'renovate/dev-')
     permissions:
       contents: write
-    uses: tnoff/github-workflows/.github/workflows/bump-version.yml@7e08d473b47ec1055b5cbfd39d841acd8112ec1c  # bump-version-v1.1.2
+    uses: tnoff/github-workflows/.github/workflows/bump-version.yml@7b7ef2b1483b83795dd17a267d544a754fc0110e  # bump-version-v1.2.0
     with:
       bump_changelog: true
     secrets:
@@ -168,7 +168,7 @@ jobs:
     steps:
       - name: Mint App token
         id: app-token
-        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc  # v3.4.0
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e  # v3.5.0
         with:
           client-id: ${{ secrets.CI_APP_CLIENT_ID }}
           private-key: ${{ secrets.CI_APP_PRIVATE_KEY }}
@@ -219,7 +219,7 @@ jobs:
     permissions:
       contents: read
       security-events: write
-    uses: tnoff/github-workflows/.github/workflows/codeql.yml@f485a61646bbe618ab45c9548b1b041ab36fe58e  # codeql-v1.0.8
+    uses: tnoff/github-workflows/.github/workflows/codeql.yml@c95d107a033e9c5e7ef86a526d132453c861fe31  # codeql-v1.0.9
     with:
       languages: '["javascript-typescript"]'
 
