@@ -17,6 +17,8 @@ if (isMainThread && process.env.OTEL_EXPORTER_OTLP_ENDPOINT) {
   } = require('@opentelemetry/exporter-metrics-otlp-http');
   const { OTLPLogExporter } = require('@opentelemetry/exporter-logs-otlp-http');
   const {
+    AggregationType,
+    InstrumentType,
     PeriodicExportingMetricReader,
   } = require('@opentelemetry/sdk-metrics');
   const { BatchLogRecordProcessor } = require('@opentelemetry/sdk-logs');
@@ -65,10 +67,31 @@ if (isMainThread && process.env.OTEL_EXPORTER_OTLP_ENDPOINT) {
     toString: () => 'DropCatalogProcessingSpans',
   };
 
+  // Backstage records its durations in seconds (catalog processing and stitching, queue delays, scheduler task runs) but
+  // leaves the SDK's default histogram buckets, which are 0, 5, 10, 25, ... 10000 and so suit milliseconds. Every
+  // sample lands in the first bucket and a p95 over them is interpolated inside 0-5, so a task that takes 20 ms reads
+  // 4.75 s. These boundaries run from 5 ms to 5 minutes. instrumentType keeps the view off the catalog's counters and
+  // gauges, which share the catalog.* prefix.
+  const SECOND_BUCKETS = [
+    0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10, 30, 60, 120, 300,
+  ];
+  const secondHistogram = instrumentName => ({
+    instrumentName,
+    instrumentType: InstrumentType.HISTOGRAM,
+    aggregation: {
+      type: AggregationType.EXPLICIT_BUCKET_HISTOGRAM,
+      options: { boundaries: SECOND_BUCKETS },
+    },
+  });
+
   const sdk = new NodeSDK({
     serviceName: process.env.OTEL_SERVICE_NAME || 'backstage',
     traceExporter: new OTLPTraceExporter(),
     sampler,
+    views: [
+      secondHistogram('catalog.*'),
+      secondHistogram('backend_tasks.task.runs.duration'),
+    ],
     metricReaders: [
       new PeriodicExportingMetricReader({
         exporter: new OTLPMetricExporter(),
