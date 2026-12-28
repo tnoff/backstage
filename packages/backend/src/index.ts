@@ -52,8 +52,12 @@
  */
 
 import { createBackend } from '@backstage/backend-defaults';
+import { otelRootLogger } from './otelRootLogger';
 
 const backend = createBackend();
+
+// The default root logger plus an OpenTelemetry output (see otelRootLogger.ts); a no-op without the SDK.
+backend.add(otelRootLogger);
 
 // Serves the compiled frontend bundle. Without it there is no UI at all.
 backend.add(import('@backstage/plugin-app-backend'));
