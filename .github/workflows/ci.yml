@@ -28,6 +28,7 @@ jobs:
   #              identical filter)
   #   deps       a package.json (root or workspace), yarn.lock or .yarnrc.yml: the lockfile refresh needs these
   #   workflows  .github/
+  #   observability  observability/, telemetry.yaml, .github/
   #
   # This is an ALLOW-list: a path not named here runs nothing. So a new top-level source directory has to be added to
   # `code` and `image` or its changes ship unchecked. The secret scan is not gated at all: a committed token is
@@ -49,6 +50,7 @@ jobs:
       image: ${{ steps.filter.outputs.image }}
       deps: ${{ steps.filter.outputs.deps }}
       workflows: ${{ steps.filter.outputs.workflows }}
+      observability: ${{ steps.filter.outputs.observability }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
@@ -80,6 +82,7 @@ jobs:
           flag image '^(Dockerfile$|\.dockerignore$|package\.json$|yarn\.lock$|\.yarnrc\.yml$|tsconfig\.json$|app-config[^/]*\.yaml$|packages/|plugins/|\.yarn/)'
           flag deps '^((packages|plugins)/[^/]+/)?package\.json$|^(yarn\.lock|\.yarnrc\.yml)$'
           flag workflows '^\.github/'
+          flag observability '^(observability/|telemetry\.yaml$|\.github/)'
 
   # Secret scan and workflow contracts in one job (composite actions, so one runner and one checkout).
   #
@@ -223,6 +226,32 @@ jobs:
     with:
       languages: '["javascript-typescript"]'
 
+  # The dashboard in observability/ (applied to Grafana by Flux and the Grafana Operator, see tnoff/docker-apps#2341).
+  # observability-lint checks every query against telemetry.yaml and the collector's span metrics declared in
+  # observability/lint.yaml; the kustomize build proves what Flux will apply still renders.
+  observability:
+    name: Observability
+    needs: changes
+    if: needs.changes.outputs.observability == 'true'
+    runs-on: ubuntu-26.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: '3.15'
+
+      - name: Install observability-lint
+        run: pip install "git+https://github.com/tnoff/observability-lint@v0.16.0"
+
+      - name: Lint
+        run: observability-lint check .
+
+      - name: Render what Flux applies
+        run: kubectl kustomize observability > /dev/null
+
   result:
     name: CI result
     # The stable name for the branch ruleset to require.
@@ -234,7 +263,7 @@ jobs:
     # This job always runs and its name never changes, so the ruleset requires exactly one context and the
     # jobs underneath stay free to change.
     if: always()
-    needs: [changes, checks, lockfile, build, codeql]
+    needs: [changes, checks, lockfile, build, codeql, observability]
     # 1 vCPU runner, listed at about a third of the per-minute rate: this job only reads a git diff or aggregates results (docker-apps#1872).
     runs-on: ubuntu-slim
     steps:
@@ -245,6 +274,7 @@ jobs:
           echo "lockfile: ${{ needs.lockfile.result }}"
           echo "build:    ${{ needs.build.result }}"
           echo "codeql:   ${{ needs.codeql.result }}"
+          echo "observability: ${{ needs.observability.result }}"
 
       - name: Fail if any job failed
         # `skipped` is deliberately allowed.
@@ -253,7 +283,8 @@ jobs:
           needs.checks.result == 'failure' || needs.checks.result == 'cancelled' ||
           needs.lockfile.result == 'failure' || needs.lockfile.result == 'cancelled' ||
           needs.build.result == 'failure' || needs.build.result == 'cancelled' ||
-          needs.codeql.result == 'failure' || needs.codeql.result == 'cancelled'
+          needs.codeql.result == 'failure' || needs.codeql.result == 'cancelled' ||
+          needs.observability.result == 'failure' || needs.observability.result == 'cancelled'
         run: |
           echo "::error::One or more CI jobs did not pass."
           exit 1
