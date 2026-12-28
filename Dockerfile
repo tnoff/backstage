@@ -180,6 +180,9 @@ COPY --from=build --chown=node:node /app/packages/backend/dist/bundle/ ./
 # (apps/backstage/config.yaml), mounted at /etc/backstage/config. The glob is
 # gone with it so a stray app-config.*.yaml cannot be shipped by accident.
 COPY --chown=node:node app-config.yaml ./
+# OpenTelemetry, loaded before the backend (see CMD). It starts the SDK only when OTEL_EXPORTER_OTLP_ENDPOINT is set, so
+# the image still runs without a collector. It sits at the root of /app, beside node_modules, where its requires resolve.
+COPY --from=build --chown=node:node /app/packages/backend/src/instrumentation.js ./
 # No catalog-info.yaml. It used to be copied in and loaded as a file location;
 # the GitHub discovery provider now reads it straight from the repo like every
 # other repo's, so shipping a second copy in the image would emit the same
@@ -199,6 +202,6 @@ EXPOSE 7007
 # merged config with it absent gives app.baseUrl=localhost:3000 and
 # better-sqlite3 from the scaffold defaults, so the pod would start, serve the
 # wrong URLs and write to a local sqlite file instead of postgres.
-CMD ["node", "packages/backend", \
+CMD ["node", "--require", "./instrumentation.js", "packages/backend", \
      "--config", "app-config.yaml", \
      "--config", "/etc/backstage/config/app-config.production.yaml"]
