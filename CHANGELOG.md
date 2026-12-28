@@ -4,6 +4,12 @@ All notable changes to this project are documented here.
 
 Entries are assembled from `changelog.d/` fragments by CI — do not edit this
 file directly.
+## [0.0.22] - 2026-12-28
+
+### Changed
+
+- feat: export traces, metrics and logs over OpenTelemetry (OTLP) when OTEL_EXPORTER_OTLP_ENDPOINT is set
+
 ## [0.0.21] - 2026-12-26
 
 ### Changed
