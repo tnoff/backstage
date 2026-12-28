@@ -4,6 +4,12 @@ All notable changes to this project are documented here.
 
 Entries are assembled from `changelog.d/` fragments by CI — do not edit this
 file directly.
+## [0.0.23] - 2026-12-28
+
+### Changed
+
+- fix: export Backstage's duration histograms (catalog, scheduler tasks) with second-scale buckets so p95 is meaningful
+
 ## [0.0.22] - 2026-12-28
 
 ### Changed
