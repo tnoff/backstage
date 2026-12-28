@@ -1,0 +1,313 @@
+# The alert rules for what the Backstage backend emits over OpenTelemetry (tnoff/docker-apps#2341), in the Backstage system
+# folder (uid system-backstage). Pod, resource, smoke-test and bucket alerts are in tnoff/docker-apps with that folder; these
+# read what the app itself reports.
+#
+# backstage-portal-success and -latency read span metrics over 30 minutes and stay quiet under 10 requests (the portal
+# serves a handful of people, about 0.01 requests a second). Only routed SERVER spans count: the catalog polls the events bus
+# (PUT /api/events/bus/..., a 404 while that backend is not installed) and the kubelet probes are not requests anyone made.
+#
+# backstage-discovery-stale reads the span metric of the discovery task, not the app's own counter: the app's counters
+# start again at every restart and a first sample has no increase, so a restart would look like a missed refresh. The collector
+# keeps its span-metric counters across app restarts.
+#
+# The catalog queries take the max across the instance label, not the sum: for about 5 minutes after a restart the old pod's
+# series is still visible beside the new one's, and a sum counts every entity twice (so 24h of history looked like double).
+#
+# The uids are new on purpose (<repo>-<name>).
+apiVersion: grafana.integreatly.org/v1beta1
+kind: GrafanaAlertRuleGroup
+metadata:
+  name: backstage-portal
+spec:
+  name: backstage-portal
+  folderRef: system-backstage
+  interval: 1m
+  instanceSelector:
+    matchLabels:
+      dashboards: grafana
+  rules:
+    - uid: backstage-portal-success
+      title: Backstage Portal Success Rate Low
+      condition: C
+      for: 0s
+      noDataState: OK
+      execErrState: KeepLast
+      notificationSettings:
+        receiver: Discord
+      labels:
+        system: backstage
+        component: backstage
+      annotations:
+        __dashboardUid__: backstage-portal
+        __panelId__: "3"
+        summary: 'Backstage is answering with server errors'
+        description: 'Fewer than 95% of the portal''s routed requests were answered without a 5xx over the last 30m (span metrics; 4xx count as answered, the events-bus polls and health probes are not counted). Check the Warnings and errors panel on the Backstage Portal dashboard, or in Tempo: {resource.service.name="backstage" && status=error}. It stays quiet under 10 requests in the window. A portal that is not running is Backstage Pod Not Ready''s job.'
+      data:
+      - refId: A
+        datasourceUid: mimir
+        relativeTimeRange:
+          from: 1800
+          to: 0
+        model:
+          refId: A
+          datasource:
+            type: prometheus
+            uid: mimir
+          editorMode: code
+          instant: true
+          range: false
+          expr: '(sum(increase(traces_span_metrics_calls{service_name="backstage", span_kind="SPAN_KIND_SERVER", http_route!="", http_status_code!~"5.."}[30m])) / sum(increase(traces_span_metrics_calls{service_name="backstage", span_kind="SPAN_KIND_SERVER", http_route!=""}[30m]))) and (sum(increase(traces_span_metrics_calls{service_name="backstage", span_kind="SPAN_KIND_SERVER", http_route!=""}[30m])) >= 10)'
+      - refId: C
+        datasourceUid: __expr__
+        relativeTimeRange:
+          from: 0
+          to: 0
+        model:
+          refId: C
+          type: threshold
+          expression: A
+          datasource:
+            type: __expr__
+            uid: __expr__
+          conditions:
+          - evaluator:
+              type: lt
+              params:
+              - 0.95
+            operator:
+              type: and
+            query:
+              params:
+              - C
+            reducer:
+              type: last
+              params: []
+            type: query
+    - uid: backstage-portal-latency
+      title: Backstage Portal Latency High
+      condition: C
+      for: 0s
+      noDataState: OK
+      execErrState: KeepLast
+      notificationSettings:
+        receiver: Discord
+      labels:
+        system: backstage
+        component: backstage
+      annotations:
+        __dashboardUid__: backstage-portal
+        __panelId__: "4"
+        summary: 'Backstage is slow to answer'
+        description: 'The p95 duration of the portal''s routed requests was over 2s for the last 30m (span metrics; the collector''s duration buckets stop at 15s). The frontend and catalog reads normally answer in milliseconds, so look at the Event loop panel and the catalog backlog on the Backstage Portal dashboard, and at slow requests in Tempo: {resource.service.name="backstage" && duration > 2s}. It stays quiet under 10 requests in the window, and unless at least 5 of them were over 2s.'
+      data:
+      - refId: A
+        datasourceUid: mimir
+        relativeTimeRange:
+          from: 1800
+          to: 0
+        model:
+          refId: A
+          datasource:
+            type: prometheus
+            uid: mimir
+          editorMode: code
+          instant: true
+          range: false
+          expr: 'histogram_quantile(0.95, sum by (le) (increase(traces_span_metrics_duration_bucket{service_name="backstage", span_kind="SPAN_KIND_SERVER", http_route!=""}[30m]))) and (sum(increase(traces_span_metrics_duration_count{service_name="backstage", span_kind="SPAN_KIND_SERVER", http_route!=""}[30m])) >= 10) and (sum(increase(traces_span_metrics_duration_count{service_name="backstage", span_kind="SPAN_KIND_SERVER", http_route!=""}[30m])) - sum(increase(traces_span_metrics_duration_bucket{service_name="backstage", span_kind="SPAN_KIND_SERVER", http_route!="", le="2000"}[30m])) >= 5)'
+      - refId: C
+        datasourceUid: __expr__
+        relativeTimeRange:
+          from: 0
+          to: 0
+        model:
+          refId: C
+          type: threshold
+          expression: A
+          datasource:
+            type: __expr__
+            uid: __expr__
+          conditions:
+          - evaluator:
+              type: gt
+              params:
+              - 2000
+            operator:
+              type: and
+            query:
+              params:
+              - C
+            reducer:
+              type: last
+              params: []
+            type: query
+    - uid: backstage-discovery-stale
+      title: Backstage Discovery Refresh Stale
+      condition: C
+      for: 0s
+      noDataState: OK
+      execErrState: KeepLast
+      notificationSettings:
+        receiver: Discord
+      labels:
+        system: backstage
+        component: backstage
+      annotations:
+        __dashboardUid__: backstage-portal
+        __panelId__: "12"
+        summary: 'Backstage has stopped refreshing the catalog from GitHub'
+        description: 'No GitHub discovery refresh (task github-provider:tnoff:refresh) ended without error in the last 7h, and it runs every 3h, so two were missed. The catalog is going stale: a new catalog-info.yaml is not picked up and a removed repository stays. Look at the Scheduled tasks row on the Backstage Portal dashboard and the task''s spans in Tempo: {resource.service.name="backstage" && name="task github-provider:tnoff:refresh"}. A 401 or 403 from GitHub in Calls to GitHub by status is a rejected App key or a rate limit. It also fires when the portal emits no spans at all.'
+      data:
+      - refId: A
+        datasourceUid: mimir
+        relativeTimeRange:
+          from: 25200
+          to: 0
+        model:
+          refId: A
+          datasource:
+            type: prometheus
+            uid: mimir
+          editorMode: code
+          instant: true
+          range: false
+          expr: 'sum(increase(traces_span_metrics_calls{service_name="backstage", span_name="task github-provider:tnoff:refresh", status_code!="STATUS_CODE_ERROR"}[7h])) or on() vector(0)'
+      - refId: C
+        datasourceUid: __expr__
+        relativeTimeRange:
+          from: 0
+          to: 0
+        model:
+          refId: C
+          type: threshold
+          expression: A
+          datasource:
+            type: __expr__
+            uid: __expr__
+          conditions:
+          - evaluator:
+              type: lt
+              params:
+              - 1
+            operator:
+              type: and
+            query:
+              params:
+              - C
+            reducer:
+              type: last
+              params: []
+            type: query
+    - uid: backstage-catalog-drop
+      title: Backstage Catalog Entities Dropped
+      condition: C
+      for: 30m
+      noDataState: OK
+      execErrState: KeepLast
+      notificationSettings:
+        receiver: Discord
+      labels:
+        system: backstage
+        component: backstage
+      annotations:
+        __dashboardUid__: backstage-portal
+        __panelId__: "7"
+        summary: 'The Backstage catalog lost entities'
+        description: 'The catalog holds more than 20% fewer entities than its highest count in the last 24h, for 30m. A restart empties it for a few minutes and the 30m wait covers that. A drop that stays means repositories stopped being discovered (a GitHub App permission or installation change, or a mistaken catalog-info.yaml edit), or entities failed processing: see Entities by kind and Warnings and errors on the Backstage Portal dashboard. A deliberate removal of repositories also fires it once; it clears when the 24h window moves on.'
+      data:
+      - refId: A
+        datasourceUid: mimir
+        relativeTimeRange:
+          from: 1800
+          to: 0
+        model:
+          refId: A
+          datasource:
+            type: prometheus
+            uid: mimir
+          editorMode: code
+          instant: true
+          range: false
+          expr: 'sum(max by (kind) (catalog_entities_count{job="backstage"})) < 0.8 * max_over_time(sum(max by (kind) (catalog_entities_count{job="backstage"}))[24h:5m])'
+      - refId: C
+        datasourceUid: __expr__
+        relativeTimeRange:
+          from: 0
+          to: 0
+        model:
+          refId: C
+          type: threshold
+          expression: A
+          datasource:
+            type: __expr__
+            uid: __expr__
+          conditions:
+          - evaluator:
+              type: gt
+              params:
+              - 0
+            operator:
+              type: and
+            query:
+              params:
+              - C
+            reducer:
+              type: last
+              params: []
+            type: query
+    - uid: backstage-stitching-backlog
+      title: Backstage Stitching Backlog
+      condition: C
+      for: 0s
+      noDataState: OK
+      execErrState: KeepLast
+      notificationSettings:
+        receiver: Discord
+      labels:
+        system: backstage
+        component: backstage
+      annotations:
+        __dashboardUid__: backstage-portal
+        __panelId__: "8"
+        summary: 'The Backstage catalog is not keeping up with stitching'
+        description: 'More than 50 entities have been waiting to be stitched for 30m (the lowest queue length in that time). The queue is normally 0. A backlog that does not drain means the catalog''s processing is stuck or slow: see Processing and stitching backlog, Processing duration and the Event loop panel on the Backstage Portal dashboard.'
+      data:
+      - refId: A
+        datasourceUid: mimir
+        relativeTimeRange:
+          from: 1800
+          to: 0
+        model:
+          refId: A
+          datasource:
+            type: prometheus
+            uid: mimir
+          editorMode: code
+          instant: true
+          range: false
+          expr: 'min_over_time(max(catalog_stitching_queue_length{job="backstage"})[30m:1m]) > 50'
+      - refId: C
+        datasourceUid: __expr__
+        relativeTimeRange:
+          from: 0
+          to: 0
+        model:
+          refId: C
+          type: threshold
+          expression: A
+          datasource:
+            type: __expr__
+            uid: __expr__
+          conditions:
+          - evaluator:
+              type: gt
+              params:
+              - 0
+            operator:
+              type: and
+            query:
+              params:
+              - C
+            reducer:
+              type: last
+              params: []
+            type: query

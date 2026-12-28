@@ -133,7 +133,7 @@
         "type": "prometheus",
         "uid": "mimir"
       },
-      "description": "Share of routed requests answered with a 5xx. 4xx are not counted: the frontend asks for entities that do not exist, and a 404 there is an answer.",
+      "description": "Share of routed requests answered with a 5xx. 4xx are not counted: the frontend asks for entities that do not exist, and a 404 there is an answer. Alert: Backstage Portal Success Rate Low, under 95% over 30 minutes (the dashed line is the 5% it allows).",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -215,7 +215,7 @@
         "type": "prometheus",
         "uid": "mimir"
       },
-      "description": "95th percentile of SERVER span duration per route, from span metrics.",
+      "description": "95th percentile of SERVER span duration per route, from span metrics. Alert: Backstage Portal Latency High, over 2s for 30 minutes (the dashed line).",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -229,7 +229,7 @@
             "spanGaps": false,
             "lineInterpolation": "linear",
             "thresholdsStyle": {
-              "mode": "off"
+              "mode": "dashed"
             },
             "stacking": {
               "mode": "none",
@@ -244,6 +244,10 @@
               {
                 "color": "green",
                 "value": null
+              },
+              {
+                "color": "red",
+                "value": 2000
               }
             ]
           },
@@ -384,7 +388,7 @@
         "type": "prometheus",
         "uid": "mimir"
       },
-      "description": "Entities in the catalog (catalog_entities_count). Empty for a few minutes after every restart while ingestion refills the in-memory database, then steady; a step down without a restart is a repository that stopped being discovered.",
+      "description": "Entities in the catalog (catalog_entities_count). Empty for a few minutes after every restart while ingestion refills the in-memory database, then steady; a step down without a restart is a repository that stopped being discovered. Alert: Backstage Catalog Entities Dropped, more than 20% below the highest count of the last 24 hours for 30 minutes.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -447,7 +451,7 @@
             "uid": "mimir"
           },
           "editorMode": "code",
-          "expr": "sum by (kind) (catalog_entities_count{job=\"backstage\"})",
+          "expr": "max by (kind) (catalog_entities_count{job=\"backstage\"})",
           "legendFormat": "{{kind}}",
           "range": true,
           "instant": false,
@@ -462,7 +466,7 @@
         "type": "prometheus",
         "uid": "mimir"
       },
-      "description": "Entities waiting to be stitched (catalog_stitching_queue_length), and the 95th percentile of how long an entity waited before it was processed.",
+      "description": "Entities waiting to be stitched (catalog_stitching_queue_length), and the 95th percentile of how long an entity waited before it was processed. Alert: Backstage Stitching Backlog, more than 50 entities waiting for 30 minutes.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -525,7 +529,7 @@
             "uid": "mimir"
           },
           "editorMode": "code",
-          "expr": "sum(catalog_stitching_queue_length{job=\"backstage\"})",
+          "expr": "max(catalog_stitching_queue_length{job=\"backstage\"})",
           "legendFormat": "stitching queue",
           "range": true,
           "instant": false,
@@ -705,7 +709,7 @@
             "uid": "mimir"
           },
           "editorMode": "code",
-          "expr": "sum(catalog_relations_count{job=\"backstage\"})",
+          "expr": "max(catalog_relations_count{job=\"backstage\"})",
           "legendFormat": "relations",
           "range": true,
           "instant": false,
@@ -717,7 +721,7 @@
             "uid": "mimir"
           },
           "editorMode": "code",
-          "expr": "sum(catalog_registered_locations_count{job=\"backstage\"})",
+          "expr": "max(catalog_registered_locations_count{job=\"backstage\"})",
           "legendFormat": "registered locations",
           "range": true,
           "instant": false,
@@ -745,7 +749,7 @@
         "type": "prometheus",
         "uid": "mimir"
       },
-      "description": "Runs of the backend scheduler tasks (backend_tasks_task_runs_count) per minute, by task and result: the GitHub discovery refresh, catalog orphan cleanup (about every 30s) and the stitching repair (every 10 minutes). A started run with no matching completed one is a failure or a run still going.",
+      "description": "Runs of the backend scheduler tasks (backend_tasks_task_runs_count) per minute, by task and result: the GitHub discovery refresh, catalog orphan cleanup (about every 30s) and the stitching repair (every 10 minutes). A started run with no matching completed one is a failure or a run still going. Alert: Backstage Discovery Refresh Stale, no successful refresh in 7 hours (it runs every 3).",
       "fieldConfig": {
         "defaults": {
           "color": {
