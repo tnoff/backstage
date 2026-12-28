@@ -1,0 +1,121 @@
+# What the Backstage backend emits over OpenTelemetry, written by hand: it is a Node app, not a pytest project, so the
+# plugin that writes and checks this file in other repos (tnoff/otel-contract) has nothing to run. observability-lint
+# reads it to check every query in observability/ against these names, and the live reconcile (tnoff/docker-apps#2341)
+# compares it with what Tempo, Mimir and Loki actually hold. Update it with any change to what the backend or
+# packages/backend/src/instrumentation.js emits.
+#
+# Metric names are as Mimir holds them: the SDK sends dots, the backend turns them into underscores. Backstage's own
+# code emits the catalog and scheduler metrics, instrumentation-runtime-node the nodejs and v8js ones.
+component: backstage
+service: backstage
+source: manual
+spans:
+  # SERVER spans from the HTTP instrumentation. The name is "<METHOD> <route>"; instrumentation.js ignores
+  # /.backstage/health/ (the kubelet probes), so those requests have no span.
+  "GET /":
+    kind: server
+    description: The frontend page.
+  "GET /api/catalog/entities/by-name/:kind/:namespace/:name":
+    kind: server
+    description: One entity read by reference (a component page in the frontend, and the smoke test).
+  "GET /api/catalog/entities/by-query":
+    kind: server
+    description: The catalog index and its filters.
+  "GET":
+    kind: server
+    description: A GET that matched no route, so the instrumentation names it after the method alone. Bounded, never a path.
+  "PUT":
+    kind: server
+    description: A PUT that matched no route, named after the method alone. In practice the catalog polling the events bus (PUT /api/events/bus/v1/subscriptions/...), which answers 404 while the events backend is not installed.
+  # CLIENT spans from the HTTP and undici instrumentations: what discovery sends to GitHub.
+  "GET ":
+    kind: client
+    description: GitHub reads made by catalog discovery. Named after the method alone, so it also covers any other outbound GET.
+  "POST":
+    kind: client
+    description: Outbound POSTs, mostly GitHub App token requests.
+  "HEAD":
+    kind: client
+    description: Outbound HEAD requests.
+  # INTERNAL spans from the backend scheduler (task <id>). The catalog's processing-loop spans (TaskPipelineLoop,
+  # ProcessingRun, ProcessingStage, ProcessingStep) are dropped by the sampler in instrumentation.js.
+  "task github-provider:tnoff:refresh":
+    kind: internal
+    description: Catalog discovery reading catalog-info.yaml from every repository the GitHub App can see.
+  "task catalog_orphan_cleanup":
+    kind: internal
+    description: Removes entities that lost their parent, about every 30 seconds.
+  "task catalog_repair_missing_stitches":
+    kind: internal
+    description: Re-stitches entities that missed it, every 10 minutes.
+logs:
+  # The root logger (src/otelRootLogger.ts) sends every record, tagged with the scope below. Fields are the ones Backstage
+  # attaches (plugin, service, type, and the request fields on request lines).
+  backstage-root-logger:
+    levels: [DEBUG, ERROR, INFO, WARN]
+    fields: {}
+metrics:
+  catalog_entities_count:
+    description: Entities in the catalog, by kind.
+    type: gauge
+    unit: '{entity}'
+    labels:
+      kind: {}
+  catalog_registered_locations_count:
+    description: Locations registered with the catalog by hand or config.
+    type: gauge
+    unit: '{location}'
+  catalog_relations_count:
+    description: Relations between catalog entities.
+    type: gauge
+    unit: '{relation}'
+  catalog_stitching_queue_length:
+    description: Entities waiting to be stitched.
+    type: gauge
+    unit: '{entity}'
+  catalog_processing_queue_delay:
+    description: How long an entity waited before it was processed.
+    type: histogram
+    unit: s
+  catalog_processing_duration:
+    description: How long processing one entity took.
+    type: histogram
+    unit: s
+  catalog_processors_duration:
+    description: How long the processors took for one entity.
+    type: histogram
+    unit: s
+  backend_tasks_task_runs_count:
+    description: Scheduler task runs, by task and result (started, completed, failed).
+    type: counter
+    unit: '{run}'
+    labels:
+      taskId: {}
+      result: {}
+      scope: {}
+  backend_tasks_task_runs_duration:
+    description: Scheduler task run duration, by task and result.
+    type: histogram
+    unit: s
+    labels:
+      taskId: {}
+      result: {}
+      scope: {}
+  nodejs_eventloop_delay_p99:
+    description: 99th percentile of event loop delay.
+    type: gauge
+    unit: s
+  nodejs_eventloop_utilization:
+    description: Share of time the event loop was busy.
+    type: gauge
+    unit: '1'
+  v8js_memory_heap_used:
+    description: V8 heap in use, by heap space.
+    type: gauge
+    unit: By
+    labels:
+      v8js_heap_space_name: {}
+  v8js_gc_duration:
+    description: Time spent in garbage collection.
+    type: histogram
+    unit: s

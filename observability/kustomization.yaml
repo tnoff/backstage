@@ -1,0 +1,23 @@
+# What Flux applies from this repo (see tnoff/docker-apps#2341). The Grafana Operator turns this resource into a
+# dashboard in the Grafana in the monitoring namespace. It goes in the Backstage system folder (uid system-backstage),
+# which tnoff/docker-apps owns.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: monitoring
+configurations:
+  - nameref.yaml
+labels:
+  - pairs:
+      tnoff.dev/repo: backstage
+      tnoff.dev/service: backstage
+    includeSelectors: false
+resources:
+  - dashboard.yaml
+configMapGenerator:
+  - name: backstage-portal-dashboard
+    options:
+      labels:
+        # Without this label the operator does not notice a ConfigMap change.
+        app.kubernetes.io/managed-by: grafana-operator
+    files:
+      - backstage-portal.json=dashboards/backstage-portal.json
