@@ -49,5 +49,9 @@
       "additionalBranchPrefix": "dev-"
     }
   ],
-  "lockFileMaintenance": { "enabled": false }
+  "lockFileMaintenance": {
+    "enabled": true,
+    "schedule": ["at any time"],
+    "additionalBranchPrefix": "dev-"
+  }
 }
