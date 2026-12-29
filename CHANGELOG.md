@@ -4,6 +4,12 @@ All notable changes to this project are documented here.
 
 Entries are assembled from `changelog.d/` fragments by CI — do not edit this
 file directly.
+## [0.0.24] - 2026-12-29
+
+### Changed
+
+- chore(deps): lock file maintenance
+
 ## [0.0.23] - 2026-12-28
 
 ### Changed
