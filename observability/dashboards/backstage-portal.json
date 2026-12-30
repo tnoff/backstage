@@ -1167,7 +1167,7 @@
     {
       "datasource": {
         "type": "loki",
-        "uid": "P8E80F9AEF21F6940"
+        "uid": "loki"
       },
       "description": "Lines the portal logs over OTLP, by level (Loki). Request lines and the catalog's per-entity messages are info.",
       "fieldConfig": {
@@ -1229,7 +1229,7 @@
         {
           "datasource": {
             "type": "loki",
-            "uid": "P8E80F9AEF21F6940"
+            "uid": "loki"
           },
           "editorMode": "code",
           "expr": "sum by (detected_level) (count_over_time({service_name=\"backstage\"}[$__interval]))",
@@ -1244,7 +1244,7 @@
     {
       "datasource": {
         "type": "loki",
-        "uid": "P8E80F9AEF21F6940"
+        "uid": "loki"
       },
       "description": "WARN and above from the portal, over OTLP. A line carries the trace_id of the request it was logged in (open the line's details). \"Event subscribe request failed with status 404, events backend not found\" repeats at every start: the events backend is not installed, so the catalog only hears its own events.",
       "gridPos": {
@@ -1269,7 +1269,7 @@
         {
           "datasource": {
             "type": "loki",
-            "uid": "P8E80F9AEF21F6940"
+            "uid": "loki"
           },
           "editorMode": "code",
           "expr": "{service_name=\"backstage\"} | detected_level=~\"warn|error\"",
