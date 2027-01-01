@@ -45,7 +45,9 @@
       "additionalBranchPrefix": "dev-"
     },
     {
+      "description": "Only a major Dockerfile update releases. Pins, digest refreshes and patch or minor tags never bump VERSION (the shared preset's test- prefix).",
       "matchManagers": ["dockerfile"],
+      "matchUpdateTypes": ["major"],
       "additionalBranchPrefix": "dev-"
     }
   ],
