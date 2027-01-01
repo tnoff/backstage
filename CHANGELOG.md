@@ -4,6 +4,12 @@ All notable changes to this project are documented here.
 
 Entries are assembled from `changelog.d/` fragments by CI — do not edit this
 file directly.
+## [0.0.27] - 2027-01-01
+
+### Changed
+
+- Run `apt-get upgrade` in the runtime stage so Debian security fixes published after the node tag was built are included.
+
 ## [0.0.26] - 2027-01-01
 
 ### Changed
