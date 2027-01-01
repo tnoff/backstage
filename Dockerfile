@@ -162,12 +162,20 @@ RUN find node_modules -type d -path '*/ssh2/test' -prune -exec rm -rf {} +
 
 # Stage 4 — runtime: the compiled result, without the compiler.
 FROM node:26-trixie-slim
-# No apt packages here on purpose. This stage used to install libsqlite3-dev, which
+# No apt packages are installed here on purpose. This stage used to install libsqlite3-dev, which
 # dragged in libc6-dev and linux-libc-dev (kernel headers) and with them ~48 scanner
 # findings, one CRITICAL. Nothing at runtime uses it: better-sqlite3 compiles its own
 # bundled SQLite (no link against the system libsqlite3; checked with ldd), and
 # production runs on postgres anyway. The compiler and -dev packages stay in the
 # build and prod-deps stages above.
+#
+# `upgrade` only refreshes what the base image already carries (no new packages, so
+# none of the -dev set comes back): it picks up Debian security fixes published since
+# the node tag was built. Renovate's digest pin rebuilds this image when the tag is
+# refreshed; this covers the gap where the tag lags the Debian repos.
+RUN apt-get update && \
+    apt-get upgrade -y --no-install-recommends && \
+    rm -rf /var/lib/apt/lists/*
 
 USER node
 WORKDIR /app
