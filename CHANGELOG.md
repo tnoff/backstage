@@ -4,6 +4,12 @@ All notable changes to this project are documented here.
 
 Entries are assembled from `changelog.d/` fragments by CI — do not edit this
 file directly.
+## [0.0.26] - 2027-01-01
+
+### Changed
+
+- fix: drop libsqlite3-dev from the runtime image (clears linux-libc-dev scanner findings)
+
 ## [0.0.25] - 2026-12-30
 
 ### Changed
