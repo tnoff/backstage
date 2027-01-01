@@ -162,11 +162,12 @@ RUN find node_modules -type d -path '*/ssh2/test' -prune -exec rm -rf {} +
 
 # Stage 4 — runtime: the compiled result, without the compiler.
 FROM node:26-trixie-slim
-RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
-    --mount=type=cache,target=/var/lib/apt,sharing=locked \
-    apt-get update && \
-    apt-get install -y --no-install-recommends libsqlite3-dev && \
-    rm -rf /var/lib/apt/lists/*
+# No apt packages here on purpose. This stage used to install libsqlite3-dev, which
+# dragged in libc6-dev and linux-libc-dev (kernel headers) and with them ~48 scanner
+# findings, one CRITICAL. Nothing at runtime uses it: better-sqlite3 compiles its own
+# bundled SQLite (no link against the system libsqlite3; checked with ldd), and
+# production runs on postgres anyway. The compiler and -dev packages stay in the
+# build and prod-deps stages above.
 
 USER node
 WORKDIR /app
