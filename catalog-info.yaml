@@ -52,6 +52,10 @@ spec:
   # Was absent, which left the portal outside the very System its own backup and
   # bucket claimed membership of.
   system: backstage
+  # The pod's s3-gateway container reaches the TechDocs bucket with a resource principal from
+  # the rpst sidecar, not a stored key.
+  dependsOn:
+    - component:default/rpst-sidecar
   consumesApis:
     - api:default/image-bump
 ---
